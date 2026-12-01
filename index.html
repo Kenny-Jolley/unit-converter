@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unit Converter</title>
+<meta name="description" content="A simple unit converter for scientific units: electron volts, Hartrees, Rydbergs, kJ/mol, wavenumbers and more.">
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --text: #1b1f24;
+    --muted: #5d6673;
+    --border: #dde1e6;
+    --accent: #2f6fdb;
+    --accent-soft: #e8f0fd;
+    --row-hover: #f2f5f9;
+    --ok: #1f8a4c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1216;
+      --card: #171b21;
+      --text: #e6e9ee;
+      --muted: #9aa4b2;
+      --border: #2a313b;
+      --accent: #6b9cf0;
+      --accent-soft: #1c2a42;
+      --row-hover: #1d232b;
+      --ok: #4cc47f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+  }
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 32px 16px 48px;
+  }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .subtitle { color: var(--muted); margin: 0 0 24px; }
+
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tab {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    font: inherit;
+  }
+  .tab[aria-selected="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .input-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .input-row label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+  .field { flex: 1 1 200px; }
+  input, select {
+    width: 100%;
+    font: inherit;
+    font-size: 1.1rem;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input.invalid { outline: 2px solid #d33; }
+  .options { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted); font-size: 0.9rem; }
+  .options select { width: auto; font-size: 0.9rem; padding: 4px 8px; }
+  .error { color: #d33; font-size: 0.9rem; min-height: 1.2em; margin-top: 6px; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  td { padding: 10px 8px; border-top: 1px solid var(--border); vertical-align: middle; }
+  tr.result { cursor: pointer; }
+  tr.result:hover { background: var(--row-hover); }
+  tr.result.source { background: var(--accent-soft); }
+  .unit-name { font-weight: 600; white-space: nowrap; }
+  .unit-desc { color: var(--muted); font-size: 0.8rem; }
+  .value {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    text-align: right;
+    word-break: break-all;
+  }
+  .copy {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 4px 8px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8rem;
+  }
+  .copy:hover { color: var(--text); }
+  .copy.done { color: var(--ok); border-color: var(--ok); }
+  .hint { color: var(--muted); font-size: 0.85rem; margin-top: 12px; }
+  footer { color: var(--muted); font-size: 0.8rem; margin-top: 24px; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Unit Converter</h1>
+  <p class="subtitle">Type a value, pick its unit, and see it in every other unit.</p>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+
+  <section class="card">
+    <div class="input-row">
+      <div class="field">
+        <label for="value">Value</label>
+        <input id="value" type="text" inputmode="decimal" value="1" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="unit">Unit</label>
+        <select id="unit"></select>
+      </div>
+    </div>
+    <div class="error" id="error"></div>
+    <div class="options">
+      <label for="sigfigs">Significant figures</label>
+      <select id="sigfigs">
+        <option>4</option><option>6</option><option selected>8</option><option>10</option><option>12</option>
+      </select>
+    </div>
+
+    <table><tbody id="results"></tbody></table>
+    <p class="hint">Click a row to use that unit as the input. Values like <code>1.5e-3</code> are accepted.</p>
+  </section>
+
+  <footer>
+    Constants: CODATA 2018 (h, c, k<sub>B</sub>, N<sub>A</sub>, e exact; E<sub>h</sub> = 4.3597447222071×10<sup>−18</sup> J).
+  </footer>
+</main>
+
+<script>
+// ---------------------------------------------------------------------------
+// Physical constants (CODATA 2018, SI)
+// ---------------------------------------------------------------------------
+const C = {
+  e:   1.602176634e-19,      // elementary charge, C (exact)
+  h:   6.62607015e-34,       // Planck constant, J s (exact)
+  c:   299792458,            // speed of light, m/s (exact)
+  kB:  1.380649e-23,         // Boltzmann constant, J/K (exact)
+  NA:  6.02214076e23,        // Avogadro constant, 1/mol (exact)
+  Eh:  4.3597447222071e-18,  // Hartree energy, J
+};
+
+// ---------------------------------------------------------------------------
+// Quantities and units.
+// Each unit's `factor` is how many base units (e.g. joules) one of it equals.
+// To add a new quantity (length, pressure, ...), add another entry here.
+// ---------------------------------------------------------------------------
+const QUANTITIES = {
+  energy: {
+    label: "Energy",
+    base: "J",
+    defaultUnit: "eV",
+    units: [
+      { id: "eV",      name: "eV",       desc: "electron volt",            factor: C.e },
+      { id: "meV",     name: "meV",      desc: "millielectron volt",       factor: C.e * 1e-3 },
+      { id: "Ha",      name: "Hartree",  desc: "atomic unit of energy, Eₕ", factor: C.Eh },
+      { id: "Ry",      name: "Rydberg",  desc: "Ry = Eₕ / 2",              factor: C.Eh / 2 },
+      { id: "J",       name: "J",        desc: "joule",                    factor: 1 },
+      { id: "kJmol",   name: "kJ/mol",   desc: "kilojoule per mole",       factor: 1e3 / C.NA },
+      { id: "kcalmol", name: "kcal/mol", desc: "thermochemical kilocalorie per mole", factor: 4184 / C.NA },
+      { id: "cm-1",    name: "cm⁻¹",     desc: "wavenumber, E = hc·ν̃",     factor: C.h * C.c * 100 },
+      { id: "K",       name: "K",        desc: "temperature, E = k_B·T",   factor: C.kB },
+      { id: "Hz",      name: "Hz",       desc: "frequency, E = h·ν",       factor: C.h },
+    ],
+  },
+};
+
+// ---------------------------------------------------------------------------
+// UI
+// ---------------------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+const tabsEl = $("tabs"), valueEl = $("value"), unitEl = $("unit"),
+      sigEl = $("sigfigs"), resultsEl = $("results"), errorEl = $("error");
+
+let current = Object.keys(QUANTITIES)[0];
+
+function parseValue(text) {
+  const s = text.trim()
+    .replace(/,/g, "")
+    .replace(/[×x]\s*10\^?\s*/i, "e")   // allow 1.5×10^-3 or 1.5x10-3
+    .replace(/−/g, "-");
+  if (s === "") return NaN;
+  return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN;
+}
+
+function format(x, sig) {
+  if (x === 0) return "0";
+  const abs = Math.abs(x);
+  if (abs >= 1e-3 && abs < 1e6) {
+    return Number(x.toPrecision(sig)).toString();
+  }
+  const [m, ex] = x.toExponential(sig - 1).split("e");
+  const mant = m.includes(".") ? m.replace(/0+$/, "").replace(/\.$/, "") : m;
+  return `${mant}e${ex.replace("+", "")}`;
+}
+
+function renderTabs() {
+  tabsEl.innerHTML = "";
+  for (const [key, q] of Object.entries(QUANTITIES)) {
+    const b = document.createElement("button");
+    b.className = "tab";
+    b.role = "tab";
+    b.textContent = q.label;
+    b.setAttribute("aria-selected", key === current);
+    b.onclick = () => { current = key; renderTabs(); renderUnitSelect(); update(); };
+    tabsEl.appendChild(b);
+  }
+}
+
+function renderUnitSelect() {
+  const q = QUANTITIES[current];
+  unitEl.innerHTML = q.units
+    .map(u => `<option value="${u.id}">${u.name} — ${u.desc}</option>`)
+    .join("");
+  unitEl.value = q.defaultUnit;
+}
+
+function update() {
+  const q = QUANTITIES[current];
+  const sig = Number(sigEl.value);
+  const x = parseValue(valueEl.value);
+  const from = q.units.find(u => u.id === unitEl.value);
+  const ok = Number.isFinite(x);
+
+  valueEl.classList.toggle("invalid", !ok && valueEl.value.trim() !== "");
+  errorEl.textContent = ok || valueEl.value.trim() === "" ? "" : "Not a number. Try e.g. 27.2 or 1.5e-3";
+
+  const baseValue = ok ? x * from.factor : NaN;
+  resultsEl.innerHTML = "";
+  for (const u of q.units) {
+    const v = ok ? format(baseValue / u.factor, sig) : "—";
+    const tr = document.createElement("tr");
+    tr.className = "result" + (u.id === from.id ? " source" : "");
+    tr.innerHTML = `
+      <td><div class="unit-name">${u.name}</div><div class="unit-desc">${u.desc}</div></td>
+      <td class="value">${v}</td>
+      <td style="width:1%"><button class="copy" type="button">Copy</button></td>`;
+    tr.onclick = () => {
+      if (!ok) return;
+      valueEl.value = v;
+      unitEl.value = u.id;
+      update();
+    };
+    const btn = tr.querySelector(".copy");
+    btn.onclick = async (ev) => {
+      ev.stopPropagation();
+      if (!ok) return;
+      try {
+        await navigator.clipboard.writeText(v);
+        btn.textContent = "Copied"; btn.classList.add("done");
+        setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1200);
+      } catch { btn.textContent = "Failed"; }
+    };
+    resultsEl.appendChild(tr);
+  }
+}
+
+valueEl.addEventListener("input", update);
+unitEl.addEventListener("change", update);
+sigEl.addEventListener("change", update);
+
+renderTabs();
+renderUnitSelect();
+update();
+</script>
+</body>
+</html>
