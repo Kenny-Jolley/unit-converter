@@ -7,6 +7,7 @@ Currently converts:
 
 - **Energy**: eV, meV, Hartree, Rydberg, J, kJ/mol, kcal/mol, cm⁻¹, K and Hz
 - **Pressure**: Pa, kPa, MPa, GPa, bar, kbar, atm, Torr, psi, eV/Å³, Hartree/bohr³, Rydberg/bohr³ and dyn/cm²
+- **Length**: Å, bohr, pm, nm, µm, mm, cm, m, km, mil, in, ft, yd and mile
 
 Constants are from CODATA 2018.
 
