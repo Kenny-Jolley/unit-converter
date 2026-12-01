@@ -3,7 +3,12 @@
 A simple single-page unit converter, hosted with GitHub Pages:
 https://kenny-jolley.github.io/unit-converter/
 
-Currently converts **energy** units: eV, meV, Hartree, Rydberg, J, kJ/mol, kcal/mol, cm⁻¹, K and Hz (CODATA 2018 constants).
+Currently converts:
+
+- **Energy**: eV, meV, Hartree, Rydberg, J, kJ/mol, kcal/mol, cm⁻¹, K and Hz
+- **Pressure**: Pa, kPa, MPa, GPa, bar, kbar, atm, Torr, psi, eV/Å³, Hartree/bohr³, Rydberg/bohr³ and dyn/cm²
+
+Constants are from CODATA 2018.
 
 ## Adding units
 

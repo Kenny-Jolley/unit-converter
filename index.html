@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unit Converter</title>
-<meta name="description" content="A simple unit converter for scientific units: electron volts, Hartrees, Rydbergs, kJ/mol, wavenumbers and more.">
+<meta name="description" content="A simple unit converter for scientific units: energy (eV, Hartree, kJ/mol, cm⁻¹) and pressure (GPa, bar, atm, psi, eV/Å³) and more.">
 <style>
   :root {
     --bg: #f6f7f9;
@@ -147,7 +147,7 @@
   </section>
 
   <footer>
-    Constants: CODATA 2018 (h, c, k<sub>B</sub>, N<sub>A</sub>, e exact; E<sub>h</sub> = 4.3597447222071×10<sup>−18</sup> J).
+    Constants: CODATA 2018 (h, c, k<sub>B</sub>, N<sub>A</sub>, e exact; E<sub>h</sub> = 4.3597447222071×10<sup>−18</sup> J; a<sub>0</sub> = 5.29177210903×10<sup>−11</sup> m).
   </footer>
 </main>
 
@@ -162,6 +162,9 @@ const C = {
   kB:  1.380649e-23,         // Boltzmann constant, J/K (exact)
   NA:  6.02214076e23,        // Avogadro constant, 1/mol (exact)
   Eh:  4.3597447222071e-18,  // Hartree energy, J
+  a0:  5.29177210903e-11,    // Bohr radius, m
+  atm: 101325,               // standard atmosphere, Pa (exact)
+  psi: 0.45359237 * 9.80665 / (0.0254 ** 2), // pound-force per square inch, Pa
 };
 
 // ---------------------------------------------------------------------------
@@ -185,6 +188,26 @@ const QUANTITIES = {
       { id: "cm-1",    name: "cm⁻¹",     desc: "wavenumber, E = hc·ν̃",     factor: C.h * C.c * 100 },
       { id: "K",       name: "K",        desc: "temperature, E = k_B·T",   factor: C.kB },
       { id: "Hz",      name: "Hz",       desc: "frequency, E = h·ν",       factor: C.h },
+    ],
+  },
+  pressure: {
+    label: "Pressure",
+    base: "Pa",
+    defaultUnit: "GPa",
+    units: [
+      { id: "Pa",     name: "Pa",        desc: "pascal",                              factor: 1 },
+      { id: "kPa",    name: "kPa",       desc: "kilopascal",                          factor: 1e3 },
+      { id: "MPa",    name: "MPa",       desc: "megapascal",                          factor: 1e6 },
+      { id: "GPa",    name: "GPa",       desc: "gigapascal",                          factor: 1e9 },
+      { id: "bar",    name: "bar",       desc: "bar = 10⁵ Pa (LAMMPS metal units)",   factor: 1e5 },
+      { id: "kbar",   name: "kbar",      desc: "kilobar (VASP, Quantum ESPRESSO)",    factor: 1e8 },
+      { id: "atm",    name: "atm",       desc: "standard atmosphere (LAMMPS real units)", factor: C.atm },
+      { id: "Torr",   name: "Torr",      desc: "torr = atm / 760 (≈ mmHg)",            factor: C.atm / 760 },
+      { id: "psi",    name: "psi",       desc: "pound-force per square inch",         factor: C.psi },
+      { id: "eVA3",   name: "eV/Å³",     desc: "electron volt per cubic ångström",    factor: C.e / 1e-30 },
+      { id: "Hab3",   name: "Eₕ/a₀³",    desc: "Hartree per cubic bohr (atomic unit)", factor: C.Eh / C.a0 ** 3 },
+      { id: "Ryb3",   name: "Ry/a₀³",    desc: "Rydberg per cubic bohr",              factor: C.Eh / 2 / C.a0 ** 3 },
+      { id: "dyncm2", name: "dyn/cm²",   desc: "barye, CGS unit = 0.1 Pa",            factor: 0.1 },
     ],
   },
 };
