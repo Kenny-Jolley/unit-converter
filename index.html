@@ -187,6 +187,10 @@ const C = {
   a0:  5.29177210903e-11,    // Bohr radius, m
   atm: 101325,               // standard atmosphere, Pa (exact)
   psi: 0.45359237 * 9.80665 / (0.0254 ** 2), // pound-force per square inch, Pa
+  lbf: 0.45359237 * 9.80665, // pound-force, N
+  u:   1.66053906660e-27,    // atomic mass constant (dalton), kg
+  me:  9.1093837015e-31,     // electron mass, kg
+  mp:  1.67262192369e-27,    // proton mass, kg
 };
 C.hbar = C.h / (2 * Math.PI);  // reduced Planck constant, J s
 C.R = C.NA * C.kB;             // molar gas constant, J/(mol K)
@@ -293,6 +297,58 @@ const QUANTITIES = {
       { id: "d",   name: "day",   desc: "day = 24 h",                       factor: 86400 },
       { id: "wk",  name: "week",  desc: "week = 7 days",                    factor: 604800 },
       { id: "yr",  name: "year",  desc: "Julian year = 365.25 days",        factor: 31557600 },
+    ],
+  },
+  force: {
+    label: "Force",
+    base: "N",
+    defaultUnit: "eVA",
+    units: [
+      { id: "eVA",      name: "eV/Å",         desc: "VASP, LAMMPS metal units",          factor: C.e / 1e-10 },
+      { id: "meVA",     name: "meV/Å",        desc: "common force-convergence threshold", factor: C.e * 1e-3 / 1e-10 },
+      { id: "Hab",      name: "Eₕ/a₀",        desc: "Hartree per bohr (atomic unit)",     factor: C.Eh / C.a0 },
+      { id: "Ryb",      name: "Ry/a₀",        desc: "Rydberg per bohr (Quantum ESPRESSO)", factor: C.Eh / 2 / C.a0 },
+      { id: "kcalmolA", name: "kcal/mol/Å",   desc: "LAMMPS real units, CHARMM, AMBER",   factor: 4184 / C.NA / 1e-10 },
+      { id: "kJmolA",   name: "kJ/mol/Å",     desc: "kilojoule per mole per ångström",    factor: 1e3 / C.NA / 1e-10 },
+      { id: "kJmolnm",  name: "kJ/mol/nm",    desc: "GROMACS units",                      factor: 1e3 / C.NA / 1e-9 },
+      { id: "N",        name: "N",            desc: "newton",                             factor: 1 },
+      { id: "nN",       name: "nN",           desc: "nanonewton",                         factor: 1e-9 },
+      { id: "pN",       name: "pN",           desc: "piconewton (single-molecule work)",  factor: 1e-12 },
+      { id: "dyn",      name: "dyn",          desc: "dyne, CGS = 10⁻⁵ N",                 factor: 1e-5 },
+      { id: "lbf",      name: "lbf",          desc: "pound-force",                        factor: C.lbf },
+    ],
+  },
+  velocity: {
+    label: "Velocity",
+    base: "m/s",
+    defaultUnit: "Aps",
+    units: [
+      { id: "Afs",   name: "Å/fs",           desc: "ångström per femtosecond (LAMMPS real units)", factor: 1e5 },
+      { id: "Aps",   name: "Å/ps",           desc: "ångström per picosecond (LAMMPS metal units)", factor: 1e2 },
+      { id: "nmps",  name: "nm/ps",          desc: "GROMACS units",                     factor: 1e3 },
+      { id: "au",    name: "a₀/t_au",        desc: "atomic unit of velocity, a₀Eₕ/ħ",   factor: C.a0 * C.Eh / C.hbar },
+      { id: "ms",    name: "m/s",            desc: "metre per second",                  factor: 1 },
+      { id: "kms",   name: "km/s",           desc: "kilometre per second",              factor: 1e3 },
+      { id: "cms",   name: "cm/s",           desc: "centimetre per second (CGS)",       factor: 1e-2 },
+      { id: "kmh",   name: "km/h",           desc: "kilometre per hour",                factor: 1 / 3.6 },
+      { id: "mph",   name: "mph",            desc: "mile per hour",                     factor: 1609.344 / 3600 },
+      { id: "c",     name: "c",              desc: "fraction of the speed of light",    factor: C.c },
+    ],
+  },
+  mass: {
+    label: "Mass",
+    base: "kg",
+    defaultUnit: "amu",
+    units: [
+      { id: "amu", name: "amu (Da)", desc: "atomic mass unit / dalton; numerically ≈ g/mol", factor: C.u },
+      { id: "me",  name: "mₑ",       desc: "electron mass (atomic unit of mass)",  factor: C.me },
+      { id: "mp",  name: "mₚ",       desc: "proton mass",                          factor: C.mp },
+      { id: "kDa", name: "kDa",      desc: "kilodalton (proteins)",                factor: C.u * 1e3 },
+      { id: "kg",  name: "kg",       desc: "kilogram",                             factor: 1 },
+      { id: "g",   name: "g",        desc: "gram",                                 factor: 1e-3 },
+      { id: "mg",  name: "mg",       desc: "milligram",                            factor: 1e-6 },
+      { id: "lb",  name: "lb",       desc: "pound (avoirdupois)",                  factor: 0.45359237 },
+      { id: "oz",  name: "oz",       desc: "ounce = 1/16 lb",                      factor: 0.45359237 / 16 },
     ],
   },
 };

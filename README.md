@@ -10,6 +10,9 @@ Currently converts:
 - **Length**: Å, bohr, pm, nm, µm, mm, cm, m, km, mil, in, ft, yd and mile
 - **Temperature**: K, °C, °F, °R, and thermal energy k_B·T / R·T in eV, meV, Hartree, kJ/mol and kcal/mol
 - **Time**: atomic unit, as, fs, ps, ns, µs, ms, s, min, h, day, week and year
+- **Force**: eV/Å, meV/Å, Hartree/bohr, Rydberg/bohr, kcal/mol/Å, kJ/mol/Å, kJ/mol/nm, N, nN, pN, dyn and lbf
+- **Velocity**: Å/fs, Å/ps, nm/ps, atomic unit, m/s, km/s, cm/s, km/h, mph and fraction of c
+- **Mass**: amu (Da), electron mass, proton mass, kDa, kg, g, mg, lb and oz
 
 Constants are from CODATA 2018.
 
