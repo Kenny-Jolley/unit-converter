@@ -13,6 +13,10 @@ Currently converts:
 - **Force**: eV/Å, meV/Å, Hartree/bohr, Rydberg/bohr, kcal/mol/Å, kJ/mol/Å, kJ/mol/nm, N, nN, pN, dyn and lbf
 - **Velocity**: Å/fs, Å/ps, nm/ps, atomic unit, m/s, km/s, cm/s, km/h, mph and fraction of c
 - **Mass**: amu (Da), electron mass, proton mass, kDa, kg, g, mg, lb and oz
+- **Charge**: e, C, mC, µC, nC, pC, statC, mol e⁻, A·h and mA·h
+- **Dipole moment**: debye, e·Å, e·a₀ (atomic unit), e·nm, C·m and statC·cm
+- **Density**: g/cm³, kg/m³, kg/L, amu/Å³, amu/nm³, atomic unit, lb/ft³ and lb/in³
+- **Number density**: Å⁻³, nm⁻³, bohr⁻³, cm⁻³, m⁻³, mol/L and mmol/L
 
 Constants are from CODATA 2018.
 
