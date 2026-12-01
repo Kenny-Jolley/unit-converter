@@ -127,6 +127,26 @@
   .copy:hover { color: var(--text); }
   .copy.done { color: var(--ok); border-color: var(--ok); }
   .hint { color: var(--muted); font-size: 0.85rem; margin-top: 12px; }
+  [hidden] { display: none !important; }
+  .formula {
+    font-family: "Cambria Math", "STIX Two Math", Georgia, serif;
+    font-size: 1.15rem;
+    text-align: center;
+    padding: 10px;
+    margin-bottom: 14px;
+    border-radius: 8px;
+    background: var(--bg);
+  }
+  .modes { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pair { display: flex; gap: 6px; }
+  .pair input { flex: 1 1 auto; min-width: 0; }
+  .pair select { flex: 0 0 auto; width: auto; }
+  .headline {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.4rem;
+    font-weight: 600;
+    margin: 4px 0 8px;
+  }
   footer { color: var(--muted); font-size: 0.8rem; margin-top: 24px; }
   footer a { color: var(--accent); }
 </style>
@@ -138,7 +158,7 @@
 
   <div class="tabs" role="tablist" id="tabs"></div>
 
-  <section class="card">
+  <section class="card" id="converter-card">
     <div class="input-row">
       <div class="field">
         <label for="value">Value</label>
@@ -166,6 +186,58 @@
 
     <table><tbody id="results"></tbody></table>
     <p class="hint">Click a row to use that unit as the input. Values like <code>1.5e-3</code> are accepted.</p>
+  </section>
+
+  <section class="card" id="arr-card" hidden>
+    <div class="formula">k = A · exp(−E<sub>a</sub> / k<sub>B</sub>T) &nbsp;&nbsp;&nbsp; τ = 1 / k</div>
+
+    <div class="modes" role="group" aria-label="What to calculate">
+      <button class="tab" type="button" data-mode="barrier" aria-selected="true">Find barrier E<sub>a</sub> from time τ</button>
+      <button class="tab" type="button" data-mode="time" aria-selected="false">Find time τ from barrier E<sub>a</sub></button>
+    </div>
+
+    <div class="input-row">
+      <div class="field">
+        <label for="arr-T">Temperature T</label>
+        <div class="pair">
+          <input id="arr-T" type="text" inputmode="decimal" value="300" autocomplete="off" spellcheck="false">
+          <select id="arr-T-unit"><option value="K">K</option><option value="C">°C</option></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="arr-A">Attempt frequency A (s⁻¹)</label>
+        <input id="arr-A" type="text" inputmode="decimal" value="1e13" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="input-row" id="arr-tau-row" style="margin-top:10px">
+      <div class="field">
+        <label for="arr-tau">Time per event τ</label>
+        <div class="pair">
+          <input id="arr-tau" type="text" inputmode="decimal" value="1" autocomplete="off" spellcheck="false">
+          <select id="arr-tau-unit"></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-row" id="arr-ea-row" style="margin-top:10px" hidden>
+      <div class="field">
+        <label for="arr-Ea">Energy barrier E<sub>a</sub></label>
+        <div class="pair">
+          <input id="arr-Ea" type="text" inputmode="decimal" value="0.5" autocomplete="off" spellcheck="false">
+          <select id="arr-Ea-unit"></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="error" id="arr-error"></div>
+    <div class="headline" id="arr-headline"></div>
+    <table><tbody id="arr-results"></tbody></table>
+    <p class="hint">
+      A is the attempt frequency, typically 10<sup>12</sup>–10<sup>13</sup> s⁻¹ for atomic vibrations.
+      k is the rate of events and τ = 1/k is the average time between them.
+      Finding the barrier uses E<sub>a</sub> = k<sub>B</sub>T · ln(A·τ).
+    </p>
   </section>
 
   <footer>
@@ -450,16 +522,33 @@ function format(x, sig) {
   return `${mant}e${ex.replace("+", "")}`;
 }
 
+// Calculator tabs that are not simple unit conversions.
+const TOOLS = {
+  arrhenius: { label: "Arrhenius rate" },
+};
+
 function renderTabs() {
   tabsEl.innerHTML = "";
-  for (const [key, q] of Object.entries(QUANTITIES)) {
+  for (const [key, q] of [...Object.entries(QUANTITIES), ...Object.entries(TOOLS)]) {
     const b = document.createElement("button");
     b.className = "tab";
     b.role = "tab";
     b.textContent = q.label;
     b.setAttribute("aria-selected", key === current);
-    b.onclick = () => { current = key; renderTabs(); renderUnitSelect(); update(); };
+    b.onclick = () => { current = key; renderTabs(); showView(); };
     tabsEl.appendChild(b);
+  }
+}
+
+function showView() {
+  const isTool = current in TOOLS;
+  $("converter-card").hidden = isTool;
+  $("arr-card").hidden = current !== "arrhenius";
+  if (isTool) {
+    arrUpdate();
+  } else {
+    renderUnitSelect();
+    update();
   }
 }
 
@@ -529,9 +618,114 @@ valueEl.addEventListener("input", update);
 unitEl.addEventListener("change", update);
 sigEl.addEventListener("change", update);
 
+// ---------------------------------------------------------------------------
+// Arrhenius calculator:  k = A exp(-Ea / kB T),  tau = 1/k
+// Mode "barrier": T, tau, A  ->  Ea = kB T ln(A tau)
+// Mode "time":    T, Ea, A   ->  tau = exp(Ea / kB T) / A
+// Work in log10 so that huge barriers / low temperatures do not overflow.
+// ---------------------------------------------------------------------------
+const arr = {
+  mode: "barrier",
+  timeUnits: QUANTITIES.time.units.filter(u => u.id !== "au"),
+  energyUnits: QUANTITIES.energy.units.filter(u => ["eV", "meV", "Ha", "kJmol", "kcalmol"].includes(u.id)),
+  sig: 6,
+};
+
+$("arr-tau-unit").innerHTML = arr.timeUnits.map(u => `<option value="${u.id}">${u.name}</option>`).join("");
+$("arr-tau-unit").value = "s";
+$("arr-Ea-unit").innerHTML = arr.energyUnits.map(u => `<option value="${u.id}">${u.name}</option>`).join("");
+$("arr-Ea-unit").value = "eV";
+
+// Format a number given as log10(value), even beyond the double range.
+function formatLog10(l, sig) {
+  if (!Number.isFinite(l)) return "—";
+  if (Math.abs(l) < 300) return format(10 ** l, sig);
+  let e = Math.floor(l);
+  let m = Number((10 ** (l - e)).toPrecision(sig));
+  if (m >= 10) { m /= 10; e += 1; }
+  return `${Number(m.toPrecision(sig))}e${e}`;
+}
+
+function arrRow(name, desc, text, highlight) {
+  const tr = document.createElement("tr");
+  tr.className = "result" + (highlight ? " source" : "");
+  tr.innerHTML = `
+    <td><div class="unit-name">${name}</div><div class="unit-desc">${desc}</div></td>
+    <td class="value">${text}</td>
+    <td style="width:1%"><button class="copy" type="button">Copy</button></td>`;
+  const btn = tr.querySelector(".copy");
+  btn.onclick = async () => {
+    if (text === "—") return;
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = "Copied"; btn.classList.add("done");
+      setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1200);
+    } catch { btn.textContent = "Failed"; }
+  };
+  return tr;
+}
+
+function arrUpdate() {
+  const out = $("arr-results"), err = $("arr-error"), head = $("arr-headline");
+  out.innerHTML = ""; err.textContent = ""; head.textContent = "";
+  const sig = arr.sig;
+
+  const Tin = parseValue($("arr-T").value);
+  const T = Tin + ($("arr-T-unit").value === "C" ? 273.15 : 0);
+  const A = parseValue($("arr-A").value);
+  if (!Number.isFinite(Tin) || !(T > 0)) { err.textContent = "Enter a temperature above absolute zero."; return; }
+  if (!(A > 0)) { err.textContent = "Enter a positive attempt frequency A, e.g. 1e13."; return; }
+
+  const kT = C.kB * T;                 // thermal energy, J
+  const LN10 = Math.LN10;
+
+  if (arr.mode === "barrier") {
+    const tauUnit = arr.timeUnits.find(u => u.id === $("arr-tau-unit").value);
+    const tauIn = parseValue($("arr-tau").value);
+    if (!(tauIn > 0)) { err.textContent = "Enter a positive time per event."; return; }
+    const tau = tauIn * tauUnit.factor;              // seconds
+    const Ea = kT * Math.log(A * tau);               // J
+    const EaeV = Ea / C.e;
+    head.textContent = `Eₐ = ${format(EaeV, sig)} eV`;
+    if (Ea < 0) err.textContent = "τ is shorter than 1/A, so no barrier is needed (Eₐ comes out negative).";
+    for (const u of arr.energyUnits) {
+      out.appendChild(arrRow(`Eₐ (${u.name})`, u.desc, format(Ea / u.factor, sig), u.id === "eV"));
+    }
+    out.appendChild(arrRow("Eₐ / k_BT", "barrier in units of thermal energy", format(Ea / kT, sig)));
+    out.appendChild(arrRow("k (s⁻¹)", "rate = 1/τ", format(1 / tau, sig)));
+  } else {
+    const EaUnit = arr.energyUnits.find(u => u.id === $("arr-Ea-unit").value);
+    const EaIn = parseValue($("arr-Ea").value);
+    if (!Number.isFinite(EaIn)) { err.textContent = "Enter an energy barrier, e.g. 0.5."; return; }
+    const Ea = EaIn * EaUnit.factor;                 // J
+    const log10k = Math.log10(A) - Ea / kT / LN10;   // log10 of rate in s^-1
+    const log10tau = -log10k;                        // log10 of tau in s
+    // Headline: the largest unit in which τ is at least 1 (fall back to the smallest).
+    const best = [...arr.timeUnits].reverse().find(u => log10tau - Math.log10(u.factor) >= 0) || arr.timeUnits[0];
+    head.textContent = `τ = ${formatLog10(log10tau - Math.log10(best.factor), sig)} ${best.name}`;
+    if (Ea < 0) err.textContent = "Negative barrier: the event is faster than the attempt frequency.";
+    out.appendChild(arrRow("k (s⁻¹)", "rate = A·exp(−Eₐ/k_BT)", formatLog10(log10k, sig)));
+    out.appendChild(arrRow("Eₐ / k_BT", "barrier in units of thermal energy", format(Ea / kT, sig)));
+    for (const u of arr.timeUnits) {
+      out.appendChild(arrRow(`τ (${u.name})`, u.desc, formatLog10(log10tau - Math.log10(u.factor), sig), u.id === best.id));
+    }
+  }
+}
+
+for (const b of document.querySelectorAll("#arr-card .modes .tab")) {
+  b.addEventListener("click", () => {
+    arr.mode = b.dataset.mode;
+    for (const o of document.querySelectorAll("#arr-card .modes .tab")) o.setAttribute("aria-selected", o === b);
+    $("arr-tau-row").hidden = arr.mode !== "barrier";
+    $("arr-ea-row").hidden = arr.mode !== "time";
+    arrUpdate();
+  });
+}
+for (const id of ["arr-T", "arr-A", "arr-tau", "arr-Ea"]) $(id).addEventListener("input", arrUpdate);
+for (const id of ["arr-T-unit", "arr-tau-unit", "arr-Ea-unit"]) $(id).addEventListener("change", arrUpdate);
+
 renderTabs();
-renderUnitSelect();
-update();
+showView();
 </script>
 </body>
 </html>

@@ -18,6 +18,11 @@ Currently converts:
 - **Density**: g/cm³, kg/m³, kg/L, amu/Å³, amu/nm³, atomic unit, lb/ft³ and lb/in³
 - **Number density**: Å⁻³, nm⁻³, bohr⁻³, cm⁻³, m⁻³, mol/L and mmol/L
 
+It also has an **Arrhenius rate** calculator, k = A·exp(−Eₐ/k_BT) with τ = 1/k:
+
+- **Find barrier**: from temperature, time per event τ and attempt frequency A, gives Eₐ = k_BT·ln(A·τ) in eV (and meV, Hartree, kJ/mol, kcal/mol).
+- **Find time**: from temperature, barrier Eₐ and A, gives the rate k and τ in units from attoseconds to years.
+
 Constants are from CODATA 2018.
 
 ## Adding units
