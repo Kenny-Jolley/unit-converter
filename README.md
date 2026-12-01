@@ -8,9 +8,11 @@ Currently converts:
 - **Energy**: eV, meV, Hartree, Rydberg, J, kJ/mol, kcal/mol, cm⁻¹, K and Hz
 - **Pressure**: Pa, kPa, MPa, GPa, bar, kbar, atm, Torr, psi, eV/Å³, Hartree/bohr³, Rydberg/bohr³ and dyn/cm²
 - **Length**: Å, bohr, pm, nm, µm, mm, cm, m, km, mil, in, ft, yd and mile
+- **Temperature**: K, °C, °F, °R, and thermal energy k_B·T / R·T in eV, meV, Hartree, kJ/mol and kcal/mol
+- **Time**: atomic unit, as, fs, ps, ns, µs, ms, s, min, h, day, week and year
 
 Constants are from CODATA 2018.
 
 ## Adding units
 
-Everything lives in `index.html`. Each unit's `factor` is its size in the base unit (for energy, joules). To add a unit, add a line to the `units` list. To add a new quantity, such as length, add a new entry to the `QUANTITIES` object; it appears as a new tab automatically.
+Everything lives in `index.html`. Each unit's `factor` is its size in the base unit (for energy, joules). To add a unit, add a line to the `units` list. Units with a shifted zero, such as °C, also take an `offset` (base = value × factor + offset). To add a new quantity, such as length, add a new entry to the `QUANTITIES` object; it appears as a new tab automatically.

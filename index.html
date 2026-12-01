@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unit Converter</title>
-<meta name="description" content="A simple unit converter for scientific units: energy (eV, Hartree, kJ/mol, cm⁻¹) pressure (GPa, bar, atm, psi, eV/Å³) and length (Å, bohr, nm, inches, miles).">
+<meta name="description" content="A simple unit converter for scientific units: energy (eV, Hartree, kJ/mol, cm⁻¹) pressure (GPa, bar, atm, psi, eV/Å³) length (Å, bohr, nm, inches, miles), temperature and time.">
 <style>
   :root {
     --bg: #f6f7f9;
@@ -112,7 +112,7 @@
   .value {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     text-align: right;
-    word-break: break-all;
+    white-space: nowrap;
   }
   .copy {
     border: 1px solid var(--border);
@@ -188,10 +188,15 @@ const C = {
   atm: 101325,               // standard atmosphere, Pa (exact)
   psi: 0.45359237 * 9.80665 / (0.0254 ** 2), // pound-force per square inch, Pa
 };
+C.hbar = C.h / (2 * Math.PI);  // reduced Planck constant, J s
+C.R = C.NA * C.kB;             // molar gas constant, J/(mol K)
 
 // ---------------------------------------------------------------------------
 // Quantities and units.
 // Each unit's `factor` is how many base units (e.g. joules) one of it equals.
+// Units with a shifted zero (°C, °F) also have an `offset`:
+//   base = value × factor + offset
+// `minBase` (optional) is the lowest allowed base value, e.g. 0 K.
 // To add a new quantity (length, pressure, ...), add another entry here.
 // ---------------------------------------------------------------------------
 const QUANTITIES = {
@@ -253,7 +258,53 @@ const QUANTITIES = {
       { id: "mi",   name: "mile",  desc: "statute mile = 1760 yd",                       factor: 1609.344 },
     ],
   },
+  temperature: {
+    label: "Temperature",
+    base: "K",
+    defaultUnit: "K",
+    minBase: 0,
+    units: [
+      { id: "K",     name: "K",        desc: "kelvin",                                factor: 1 },
+      { id: "C",     name: "°C",       desc: "degree Celsius, T(K) − 273.15",         factor: 1, offset: 273.15 },
+      { id: "F",     name: "°F",       desc: "degree Fahrenheit",                     factor: 5 / 9, offset: 459.67 * 5 / 9 },
+      { id: "R",     name: "°R",       desc: "degree Rankine (absolute Fahrenheit)",  factor: 5 / 9 },
+      { id: "eV",    name: "eV",       desc: "thermal energy k_B·T",                  factor: C.e / C.kB },
+      { id: "meV",   name: "meV",      desc: "thermal energy k_B·T",                  factor: C.e * 1e-3 / C.kB },
+      { id: "Ha",    name: "Hartree",  desc: "thermal energy k_B·T (atomic units)",   factor: C.Eh / C.kB },
+      { id: "kJmol", name: "kJ/mol",   desc: "molar thermal energy R·T",              factor: 1e3 / C.R },
+      { id: "kcalmol", name: "kcal/mol", desc: "molar thermal energy R·T",            factor: 4184 / C.R },
+    ],
+  },
+  time: {
+    label: "Time",
+    base: "s",
+    defaultUnit: "fs",
+    units: [
+      { id: "au",  name: "a.u.",  desc: "atomic unit of time, ħ/Eₕ",       factor: C.hbar / C.Eh },
+      { id: "as",  name: "as",    desc: "attosecond",                       factor: 1e-18 },
+      { id: "fs",  name: "fs",    desc: "femtosecond (MD timestep scale)",  factor: 1e-15 },
+      { id: "ps",  name: "ps",    desc: "picosecond (LAMMPS metal, GROMACS)", factor: 1e-12 },
+      { id: "ns",  name: "ns",    desc: "nanosecond",                       factor: 1e-9 },
+      { id: "us",  name: "µs",    desc: "microsecond",                      factor: 1e-6 },
+      { id: "ms",  name: "ms",    desc: "millisecond",                      factor: 1e-3 },
+      { id: "s",   name: "s",     desc: "second",                           factor: 1 },
+      { id: "min", name: "min",   desc: "minute",                           factor: 60 },
+      { id: "h",   name: "h",     desc: "hour",                             factor: 3600 },
+      { id: "d",   name: "day",   desc: "day = 24 h",                       factor: 86400 },
+      { id: "wk",  name: "week",  desc: "week = 7 days",                    factor: 604800 },
+      { id: "yr",  name: "year",  desc: "Julian year = 365.25 days",        factor: 31557600 },
+    ],
+  },
 };
+
+const toBase = (u, x) => x * u.factor + (u.offset || 0);
+function fromBase(u, b) {
+  const off = u.offset || 0;
+  let r = (b - off) / u.factor;
+  // Snap floating-point dust to zero, e.g. 32 °F → 0 °C rather than 3e-14.
+  if (off && Math.abs(r) < 1e-9 * Math.abs(off / u.factor)) r = 0;
+  return r;
+}
 
 // ---------------------------------------------------------------------------
 // UI
@@ -316,10 +367,13 @@ function update() {
   errorEl.textContent = ok || valueEl.value.trim() === "" ? "" : "Not a number. Try e.g. 27.2 or 1.5e-3";
 
   markQuick();
-  const baseValue = ok ? x * from.factor : NaN;
+  const baseValue = ok ? toBase(from, x) : NaN;
+  if (ok && q.minBase !== undefined && baseValue < q.minBase - 1e-9) {
+    errorEl.textContent = "Below absolute zero, so this is not a physical temperature.";
+  }
   resultsEl.innerHTML = "";
   for (const u of q.units) {
-    const v = ok ? format(baseValue / u.factor, sig) : "—";
+    const v = ok ? format(fromBase(u, baseValue), sig) : "—";
     const tr = document.createElement("tr");
     tr.className = "result" + (u.id === from.id ? " source" : "");
     tr.innerHTML = `
